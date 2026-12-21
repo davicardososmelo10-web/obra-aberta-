@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Obra Aberta</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;background:#eef4ef;color:#183b30;padding:20px;margin:0}
+main{max-width:540px;margin:30px auto;background:white;padding:24px;border-radius:16px}
+label{display:block;margin-top:12px}
+input,select,button{width:100%;padding:12px;margin-top:6px;border:1px solid #bccdc3;border-radius:8px;font-size:16px}
+button{background:#16634e;color:white;cursor:pointer;margin-top:20px}
+#resultado{background:#e5f2ea;padding:18px;margin-top:20px;border-radius:8px;white-space:pre-line}
+small{display:block;margin-top:20px;color:#52655e}
+</style>
+</head>
+<body>
+<main>
+<h1>Obra Aberta</h1>
+<p>Calculadora de materiais para Engenharia Civil.</p>
+<label>Tipo de cálculo</label>
+<select id="tipo" onchange="campos()">
+<option value="concreto">Concreto</option>
+<option value="blocos">Alvenaria</option>
+<option value="piso">Revestimento</option>
+<option value="tinta">Pintura</option>
+</select>
+<form id="form">
+<div id="dados"></div>
+<label>Acréscimo (%)</label>
+<input id="perda" type="number" min="0" max="100" value="10" required>
+<label>Preço por unidade (R$)</label>
+<input id="preco" type="number" min="0" step="any" value="0" required>
+<button type="submit">Calcular estimativa</button>
+</form>
+<div id="resultado" aria-live="polite">Aguardando cálculo.</div>
+<small>Estimativas educacionais. Não substituem projetos, dimensionamento ou avaliação profissional.</small>
+</main>
+<script>
+const tipos={
+concreto:[['Comprimento (m)',5],['Largura (m)',4],['Espessura (cm)',12]],
+blocos:[['Comprimento da parede (m)',5],['Altura (m)',2.8],['Aberturas (m²)',0],['Comprimento modular do bloco (cm)',40],['Altura modular do bloco (cm)',20]],
+piso:[['Comprimento (m)',4],['Largura (m)',3],['Comprimento da peça (cm)',60],['Largura da peça (cm)',60]],
+tinta:[['Comprimento da parede (m)',5],['Altura (m)',2.8],['Aberturas (m²)',0],['Demãos',2],['Rendimento (m²/L por demão)',10]]
+};
+function campos(){
+const t=document.getElementById('tipo').value;
+document.getElementById('dados').innerHTML=tipos[t].map(([nome,v],i)=>'<label for="v'+i+'">'+nome+'</label><input id="v'+i+'" type="number" min="0" step="any" required value="'+v+'">').join('');
+document.getElementById('resultado').textContent='Aguardando cálculo.';
+}
+document.getElementById('form').onsubmit=function(e){
+e.preventDefault();
+const t=document.getElementById('tipo').value;
+const v=tipos[t].map((_,i)=>document.getElementById('v'+i).valueAsNumber);
+const f=1+document.getElementById('perda').valueAsNumber/100;
+const preco=document.getElementById('preco').valueAsNumber;
+let q,u;
+if(t==='concreto'){q=v[0]*v[1]*v[2]/100*f;u='m³'}
+if(t==='blocos'){q=Math.ceil((v[0]*v[1]-v[2])/(v[3]*v[4]/10000)*f);u='blocos'}
+if(t==='piso'){q=Math.ceil(v[0]*v[1]/(v[2]*v[3]/10000)*f);u='peças'}
+if(t==='tinta'){q=(v[0]*v[1]-v[2])*v[3]/v[4]*f;u='litros'}
+const r=document.getElementById('resultado');
+if(!Number.isFinite(q)||q<=0){r.textContent='Confira as dimensões e os valores informados.';return}
+r.textContent='Quantidade estimada: '+q.toLocaleString('pt-BR',{maximumFractionDigits:3})+' '+u+'\nCusto estimado: '+(q*preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+};
+campos();
+</script>
+</body>
+</html>
